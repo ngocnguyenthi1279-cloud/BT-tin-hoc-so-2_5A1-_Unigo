@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu Ôn Tập Tin Học Trẻ - Lớp 5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #facc15; /* Yellow 400 */
+        }
+        .card-shadow {
+            box-shadow: 0 10px 0 #1e3a8a;
+        }
+        .btn-pink {
+            background-color: #db2777;
+            border-bottom: 6px solid #9d174d;
+            transition: all 0.1s;
+        }
+        .btn-pink:active {
+            border-bottom-width: 2px;
+            transform: translateY(4px);
+        }
+        .drop-zone {
+            border: 3px dashed #1e3a8a;
+            border-radius: 15px;
+            min-height: 80px;
+        }
+        .selected-item {
+            ring: 4px solid #facc15;
+            background-color: #db2777 !important;
+            color: white !important;
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .hidden { display: none; }
+        
+        /* Custom animations */
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div id="app-container" class="w-full max-w-5xl bg-white rounded-3xl overflow-hidden card-shadow flex flex-col border-4 border-blue-900 min-h-[650px] relative">
+        
+        <!-- Header -->
+        <div class="bg-blue-900 p-6 text-white text-center relative">
+            <h1 class="text-xl md:text-3xl font-bold uppercase">Phiếu Ôn Tập Tin Học Trẻ – Căn Bản Về Công Nghệ</h1>
+            <div class="flex justify-around mt-2 text-sm md:text-base font-semibold text-yellow-300">
+                <span>Môn: Tin học</span>
+                <span>Lớp: 5</span>
+                <span>Thời gian: 20 phút</span>
+                <span>Tổng: 20 điểm</span>
+            </div>
+            <!-- Progress Bar -->
+            <div id="progress-container" class="absolute -bottom-2 left-0 w-full px-6 hidden">
+                <div class="w-full h-4 bg-blue-200 rounded-full border-2 border-blue-900 overflow-hidden">
+                    <div id="progress-fill" class="progress-bar h-full bg-pink-600" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div id="main-content" class="flex-1 p-6 md:p-10 flex flex-col items-center overflow-y-auto">
+            <!-- Content injected via JS -->
+        </div>
+
+        <!-- Footer -->
+        <div class="bg-gray-100 p-3 text-center text-xs font-bold text-gray-500 border-t-2 border-blue-100 flex justify-between px-6">
+            <span>💻 Kỹ thuật máy tính</span>
+            <span>© 2024 Sân chơi Tin học Trẻ</span>
+            <span>🌐 Dữ liệu & Mạng</span>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const questions = [
+            { id: 1, type: 'drag-drop', title: 'Kéo thiết bị vào nhóm đúng', items: [{id:'i1',text:'USB Flash Drive',cat:'storage'},{id:'i2',text:'HDD',cat:'storage'},{id:'i3',text:'SSD',cat:'storage'},{id:'i4',text:'Server',cat:'server'},{id:'i5',text:'Web Server',cat:'server'}], targets: [{id:'storage',label:'Thiết bị lưu trữ'},{id:'server',label:'Máy chủ'}] },
+            { id: 2, type: 'drag-drop', title: 'Kéo đúng chức năng thiết bị', items: [{id:'i6',text:'USB',cat:'mobile'},{id:'i7',text:'HDD',cat:'fixed'},{id:'i8',text:'SSD',cat:'fast'}], targets: [{id:'mobile',label:'Lưu trữ di động'},{id:'fixed',label:'Lưu trữ cố định'},{id:'fast',label:'Lưu trữ tốc độ cao'}] },
+            { id: 3, type: 'drag-drop', title: 'Kéo đúng khái niệm mạng', items: [{id:'i9',text:'Network',cat:'sys'},{id:'i10',text:'Internet',cat:'global'},{id:'i11',text:'IP',cat:'addr'}], targets: [{id:'sys',label:'Hệ thống kết nối'},{id:'global',label:'Mạng toàn cầu'},{id:'addr',label:'Địa chỉ thiết bị'}] },
+            { id: 4, type: 'drag-drop', title: 'Kéo thiết bị vào đúng mục', items: [{id:'i12',text:'Server',cat:'srv'},{id:'i13',text:'Web Server',cat:'web'}], targets: [{id:'srv',label:'Cung cấp dịch vụ'},{id:'web',label:'Lưu trữ website'}] },
+            { id: 5, type: 'matching', title: 'Nối thiết bị với chức năng', left: [{id:'l1',text:'USB Flash Drive'},{id:'l2',text:'HDD'},{id:'l3',text:'Server'},{id:'l4',text:'Web Server'}], right: [{id:'r1',text:'Lưu trữ di động',m:'l1'},{id:'r2',text:'Lưu trữ trong máy',m:'l2'},{id:'r3',text:'Cung cấp dịch vụ',m:'l3'},{id:'r4',text:'Lưu trữ trang web',m:'l4'}] },
+            { id: 6, type: 'matching', title: 'Nối khái niệm chính xác (Xáo trộn)', left: [{id:'l5',text:'Network'},{id:'l6',text:'Internet'},{id:'l7',text:'IP'}], right: [{id:'r5',text:'Kết nối thiết bị',m:'l5'},{id:'r6',text:'Mạng toàn cầu',m:'l6'},{id:'r7',text:'Địa chỉ thiết bị',m:'l7'}] },
+            { id: 7, type: 'matching', title: 'Nối đặc điểm thiết bị (Xáo trộn)', left: [{id:'l8',text:'USB'},{id:'l9',text:'HDD'},{id:'l10',text:'SSD'}], right: [{id:'r8',text:'Di động',m:'l8'},{id:'r9',text:'Ổ cứng cơ',m:'l9'},{id:'r10',text:'Ổ cứng tốc độ cao',m:'l10'}] },
+            { id: 8, type: 'matching', title: 'Nối vai trò', left: [{id:'l11',text:'Server'},{id:'l12',text:'Client'}], right: [{id:'r11',text:'Cung cấp tài nguyên',m:'l11'},{id:'r12',text:'Sử dụng tài nguyên',m:'l12'}] },
+            { id: 9, type: 'mcq', title: 'Thiết bị lưu trữ di động là?', options: ['USB Flash Drive', 'HDD', 'Server', 'Router'], correct: 0 },
+            { id: 10, type: 'mcq', title: 'Ổ cứng thường nằm trong máy tính?', options: ['SSD', 'HDD', 'USB', 'Modem'], correct: 1 },
+            { id: 11, type: 'mcq', title: 'SSD có ưu điểm gì?', options: ['Chậm', 'Nhanh hơn HDD', 'Không lưu dữ liệu', 'Giá rẻ nhất'], correct: 1 },
+            { id: 12, type: 'mcq', title: 'Mạng máy tính là?', options: ['Phần mềm', 'Hệ thống kết nối thiết bị', 'Ổ cứng', 'Chuột'], correct: 1 },
+            { id: 13, type: 'mcq', title: 'Internet là?', options: ['Mạng toàn cầu', 'Cục USB', 'Máy tính xách tay', 'Màn hình'], correct: 0 },
+            { id: 14, type: 'mcq', title: 'Server dùng để?', options: ['Chơi game offline', 'Cung cấp dịch vụ', 'Vẽ tranh', 'Gõ văn bản'], correct: 1 },
+            { id: 15, type: 'mcq', title: 'Web Server dùng để?', options: ['Lưu trang web', 'Lưu nhạc MP3', 'Lưu phim', 'Tăng tốc chuột'], correct: 0 },
+            { id: 16, type: 'mcq', title: 'IP là?', options: ['Tên người dùng', 'Dãy số nhận dạng thiết bị', 'Mật khẩu', 'Ổ đĩa'], correct: 1 },
+            { id: 17, type: 'true-false', title: 'SSD có thể dùng để thay thế HDD.', correct: true },
+            { id: 18, type: 'true-false', title: 'Internet là mạng kết nối toàn cầu.', correct: true },
+            { id: 19, type: 'scenario', title: 'Lan muốn mang bài sang máy khác. Thiết bị nào phù hợp?', options: ['HDD cố định', 'USB Flash Drive', 'Web Server'], correct: 1 },
+            { id: 20, type: 'scenario', title: 'Trường cần lưu trữ website. Họ cần gì?', options: ['SSD rời', 'Modem', 'Web Server'], correct: 2 }
+        ];
+
+        // --- STATE ---
+        let currentIdx = 0;
+        let score = 0;
+        let userName = '';
+        let userClass = '';
+        let userSelection = null; // For MCQ, TF, Scenario
+        let dragStates = []; // For Drag Drop
+        let matchingPairs = { left: null, connections: [] }; // For Matching
+        let shuffledLeft = [];
+        let shuffledRight = [];
+
+        const mainContent = document.getElementById('main-content');
+        const progressFill = document.getElementById('progress-fill');
+        const progressContainer = document.getElementById('progress-container');
+
+        // --- UTILS ---
+        function shuffle(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function playFeedback(isCorrect) {
+            const msg = new SpeechSynthesisUtterance();
+            msg.lang = 'vi-VN';
+            if (isCorrect) {
+                msg.text = 'Chính xác! Giỏi lắm!';
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            } else {
+                msg.text = 'Oh no! Chưa đúng, hãy thử lại nhé!';
+            }
+            window.speechSynthesis.speak(msg);
+        }
+
+        // --- RENDERING ---
+        function renderIntro() {
+            progressContainer.classList.add('hidden');
+            mainContent.innerHTML = `
+                <div class="w-full max-w-md text-center space-y-8 py-10">
+                    <div class="flex justify-center space-x-6 text-blue-900 animate-bounce-slow">
+                        <span>🖥️</span><span>🌐</span><span>💾</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="text-left">
+                            <label class="block font-bold text-lg mb-1">HỌ VÀ TÊN</label>
+                            <input id="input-name" type="text" placeholder="Tên của em..." class="w-full p-4 border-4 border-blue-900 rounded-2xl text-xl outline-none">
+                        </div>
+                        <div class="text-left">
+                            <label class="block font-bold text-lg mb-1">LỚP</label>
+                            <input id="input-class" type="text" placeholder="Lớp của em..." class="w-full p-4 border-4 border-blue-900 rounded-2xl text-xl outline-none">
+                        </div>
+                    </div>
+                    <button onclick="startQuiz()" class="btn-pink text-white text-3xl font-bold py-6 px-12 rounded-full w-full transform hover:scale-105">BẮT ĐẦU</button>
+                </div>
+            `;
+        }
+
+        function startQuiz() {
+            userName = document.getElementById('input-name').value;
+            userClass = document.getElementById('input-class').value;
+            if (!userName || !userClass) return alert('Vui lòng nhập đủ thông tin!');
+            
+            progressContainer.classList.remove('hidden');
+            currentIdx = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentIdx];
+            userSelection = null;
+            progressFill.style.width = `${(currentIdx / questions.length) * 100}%`;
+
+            let questionHtml = `
+                <div class="w-full h-full flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="bg-pink-100 text-pink-600 font-bold px-4 py-1 rounded-full border-2 border-pink-600">Câu ${currentIdx + 1} / 20</span>
+                        <div class="font-bold text-yellow-600">⭐ Điểm: ${score}</div>
+                    </div>
+                    <div id="q-card" class="flex-1 bg-blue-50 border-4 border-blue-900 rounded-3xl p-6 relative transition-all">
+                        <h2 class="text-2xl font-bold mb-6 text-center">${q.title}</h2>
+                        <div id="interactive-area" class="mt-4"></div>
+                        <div id="feedback-box" class="mt-6 text-center text-2xl font-black hidden"></div>
+                    </div>
+                    <div class="mt-6 flex justify-center">
+                        <button onclick="checkAnswer()" class="btn-pink text-white text-2xl font-bold py-4 px-10 rounded-full flex items-center">
+                            🔍 KIỂM TRA ĐÁP ÁN
+                        </button>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = questionHtml;
+            renderInteractive(q);
+        }
+
+        function renderInteractive(q) {
+            const area = document.getElementById('interactive-area');
+            if (q.type === 'mcq' || q.type === 'scenario') {
+                area.className = "grid grid-cols-1 gap-3";
+                q.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "p-4 text-left text-xl font-bold rounded-2xl border-4 border-blue-200 bg-white hover:border-blue-900 transition";
+                    btn.innerHTML = `${String.fromCharCode(65 + i)}. ${opt}`;
+                    btn.onclick = () => {
+                        document.querySelectorAll('#interactive-area button').forEach(b => b.classList.remove('bg-blue-900', 'text-white'));
+                        btn.classList.add('bg-blue-900', 'text-white');
+                        userSelection = i;
+                    };
+                    area.appendChild(btn);
+                });
+            } else if (q.type === 'true-false') {
+                area.className = "flex justify-center gap-6";
+                const btns = [
+                    { val: true, text: 'ĐÚNG', color: 'green' },
+                    { val: false, text: 'SAI', color: 'red' }
+                ];
+                btns.forEach(b => {
+                    const btn = document.createElement('button');
+                    btn.className = `p-10 text-2xl font-bold rounded-3xl border-4 border-gray-200 bg-white flex flex-col items-center w-40`;
+                    btn.innerHTML = `<span>${b.val ? '✅' : '❌'}</span><br>${b.text}`;
+                    btn.onclick = () => {
+                        document.querySelectorAll('#interactive-area button').forEach(btn => btn.className = `p-10 text-2xl font-bold rounded-3xl border-4 border-gray-200 bg-white flex flex-col items-center w-40`);
+                        btn.className = `p-10 text-2xl font-bold rounded-3xl border-4 border-${b.color}-700 bg-${b.color}-500 text-white flex flex-col items-center w-40`;
+                        userSelection = b.val;
+                    };
+                    area.appendChild(btn);
+                });
+            } else if (q.type === 'drag-drop') {
+                dragStates = shuffle(q.items.map(item => ({ ...item, placedIn: null })));
+                renderDragDrop(q);
+            } else if (q.type === 'matching') {
+                shuffledLeft = shuffle(q.left);
+                shuffledRight = shuffle(q.right);
+                matchingPairs = { left: null, connections: [] };
+                renderMatching(q);
+            }
+        }
+
+        // --- Specialized Interaction Renders ---
+        function renderDragDrop(q) {
+            const area = document.getElementById('interactive-area');
+            area.innerHTML = `
+                <div id="drag-items" class="flex flex-wrap justify-center gap-3 p-4 bg-white rounded-2xl border-2 border-blue-100 min-h-[80px] mb-6"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="targets"></div>
+            `;
+            const itemsContainer = document.getElementById('drag-items');
+            dragStates.filter(i => i.placedIn === null).forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-2 rounded-xl border-2 font-bold bg-yellow-100 border-yellow-400 ${userSelection === item.id ? 'selected-item' : ''}`;
+                btn.innerText = item.text;
+                btn.onclick = () => { userSelection = item.id; renderDragDrop(q); };
+                itemsContainer.appendChild(btn);
+            });
+
+            const targetsContainer = document.getElementById('targets');
+            q.targets.forEach(t => {
+                const zone = document.createElement('div');
+                zone.className = `p-4 drop-zone flex flex-col items-center cursor-pointer bg-gray-50 hover:bg-blue-50 transition`;
+                zone.innerHTML = `<span class="font-bold mb-2 text-blue-900">${t.label}</span><div class="flex flex-wrap gap-2 justify-center"></div>`;
+                zone.onclick = () => {
+                    if (userSelection) {
+                        const item = dragStates.find(i => i.id === userSelection);
+                        item.placedIn = t.id;
+                        userSelection = null;
+                        renderDragDrop(q);
+                    }
+                };
+                const contents = zone.querySelector('div');
+                dragStates.filter(i => i.placedIn === t.id).forEach(item => {
+                    const tag = document.createElement('span');
+                    tag.className = "px-3 py-1 bg-blue-900 text-white rounded-lg text-sm font-bold cursor-pointer";
+                    tag.innerText = item.text;
+                    tag.onclick = (e) => { e.stopPropagation(); item.placedIn = null; renderDragDrop(q); };
+                    contents.appendChild(tag);
+                });
+                targetsContainer.appendChild(zone);
+            });
+        }
+
+        function renderMatching(q) {
+            const area = document.getElementById('interactive-area');
+            area.className = "grid grid-cols-2 gap-6";
+            area.innerHTML = `<div id="match-left" class="space-y-2"></div><div id="match-right" class="space-y-2"></div>`;
+            
+            const leftCol = document.getElementById('match-left');
+            shuffledLeft.forEach(item => {
+                const isConnected = matchingPairs.connections.some(c => c.l === item.id);
+                const btn = document.createElement('button');
+                btn.className = `w-full p-3 rounded-xl border-2 font-bold text-left transition ${matchingPairs.left === item.id ? 'bg-pink-600 text-white' : isConnected ? 'bg-blue-900 text-white' : 'bg-white border-blue-200'}`;
+                btn.innerText = item.text + (isConnected ? ' ✅' : '');
+                btn.onclick = () => { matchingPairs.left = item.id; renderMatching(q); };
+                leftCol.appendChild(btn);
+            });
+
+            const rightCol = document.getElementById('match-right');
+            shuffledRight.forEach(item => {
+                const isConnected = matchingPairs.connections.some(c => c.r === item.id);
+                const btn = document.createElement('button');
+                btn.className = `w-full p-3 rounded-xl border-2 font-bold text-right transition ${isConnected ? 'bg-blue-900 text-white' : 'bg-white border-blue-200'}`;
+                btn.innerText = (isConnected ? '✅ ' : '') + item.text;
+                btn.onclick = () => {
+                    if (matchingPairs.left) {
+                        matchingPairs.connections = matchingPairs.connections.filter(c => c.l !== matchingPairs.left && c.r !== item.id);
+                        matchingPairs.connections.push({ l: matchingPairs.left, r: item.id });
+                        matchingPairs.left = null;
+                        renderMatching(q);
+                    }
+                };
+                rightCol.appendChild(btn);
+            });
+        }
+
+        // --- CHECKING ---
+        function checkAnswer() {
+            const q = questions[currentIdx];
+            let isCorrect = false;
+
+            if (q.type === 'mcq' || q.type === 'scenario' || q.type === 'true-false') {
+                isCorrect = userSelection === q.correct;
+            } else if (q.type === 'drag-drop') {
+                isCorrect = dragStates.every(i => i.placedIn === i.cat);
+            } else if (q.type === 'matching') {
+                isCorrect = matchingPairs.connections.length === q.left.length && 
+                            matchingPairs.connections.every(c => q.right.find(r => r.id === c.r).m === c.l);
+            }
+
+            const card = document.getElementById('q-card');
+            const fb = document.getElementById('feedback-box');
+            fb.classList.remove('hidden');
+
+            if (isCorrect) {
+                score++;
+                card.style.borderColor = "#22c55e"; // green
+                card.style.backgroundColor = "#f0fdf4";
+                fb.className = "mt-6 text-center text-2xl font-black text-green-600 animate-bounce";
+                fb.innerText = "Chính xác! Giỏi lắm!";
+                playFeedback(true);
+                setTimeout(nextQuestion, 2000);
+            } else {
+                card.style.borderColor = "#ef4444"; // red
+                card.style.backgroundColor = "#fef2f2";
+                fb.className = "mt-6 text-center text-2xl font-black text-red-600";
+                fb.innerText = "Chưa đúng, hãy thử lại nhé!";
+                playFeedback(false);
+            }
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if (currentIdx < questions.length) {
+                loadQuestion();
+            } else {
+                renderResult();
+            }
+        }
+
+        function renderResult() {
+            progressContainer.classList.add('hidden');
+            let comment = "";
+            if (score >= 18) comment = "Xuất sắc! Em là chuyên gia Tin học!";
+            else if (score >= 14) comment = "Rất tốt!";
+            else if (score >= 10) comment = "Cần luyện thêm!";
+            else comment = "Hãy xem lại bài nhé!";
+
+            mainContent.innerHTML = `
+                <div class="w-full max-w-2xl text-center space-y-6">
+                    <div class="text-6xl mb-4">🏆</div>
+                    <div class="bg-blue-900 text-white p-8 rounded-3xl border-8 border-yellow-300 card-shadow">
+                        <h2 class="text-3xl font-bold mb-4 uppercase">KẾT QUẢ CỦA EM</h2>
+                        <div class="text-xl">Học sinh: <span class="text-yellow-300 font-bold">${userName}</span></div>
+                        <div class="text-xl mb-6">Lớp: <span class="text-yellow-300 font-bold">${userClass}</span></div>
+                        <div class="text-6xl font-black mb-6">${score} <span class="text-2xl">/ 20 điểm</span></div>
+                        <div class="bg-white text-blue-900 p-4 rounded-2xl text-2xl font-bold italic">"${comment}"</div>
+                    </div>
+                    <button onclick="location.reload()" class="btn-pink text-white text-2xl font-bold py-4 px-12 rounded-full transform hover:scale-105">LÀM LẠI</button>
+                </div>
+            `;
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
+        }
+
+        // Start app
+        renderIntro();
+    </script>
+</body>
+</html>
